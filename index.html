@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP32 Controller</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #111827; color: #ffffff; text-align: center; margin: 0; padding: 20px; }
+        .card { background-color: #1f2937; margin: 20px auto; padding: 25px; border-radius: 20px; width: 90%; max-width: 300px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3); }
+        button { width: 120px; height: 45px; font-size: 18px; font-weight: bold; border-radius: 10px; margin: 5px; cursor: pointer; border: none; transition: 0.3s; }
+        button:active { transform: scale(0.95); }
+        .on { background-color: #22c55e; color: white; }
+        .off { background-color: #ef4444; color: white; }
+        h1 { margin-bottom: 30px; }
+        h2 { font-size: 20px; margin: 15px 0; }
+        p { font-size: 14px; color: #9ca3af; margin: 5px 0; }
+        .status-indicator { margin-bottom: 15px; font-size: 14px; font-weight: bold; color: #fbbf24; }
+    </style>
+</head>
+<body>
+    <h1>ESP32 Controller</h1>
+    
+    <div class="card">
+        <h2>LED GPIO 18</h2>
+        <div id="ledState" class="status-indicator">Checking...</div>
+        <button class="on" onclick="sendCommand('/ledon')">ON</button>
+        <button class="off" onclick="sendCommand('/ledoff')">OFF</button>
+        
+        <h2>Relay GPIO 27</h2>
+        <div id="relayState" class="status-indicator">Checking...</div>
+        <button class="on" onclick="sendCommand('/relayon')">ON</button>
+        <button class="off" onclick="sendCommand('/relayoff')">OFF</button>
+    </div>
+    
+    <div class="card">
+        <h3>Network Information</h3>
+        <p>Mode: <span id="netMode">-</span></p>
+        <p>WiFi: <span id="netSSID">-</span></p>
+        <p>IP: <span id="netIP">-</span></p>
+    </div>
+
+<script>
+    // ==========================================
+    // FRIEND MUST ENTER THE ESP32 IP ADDRESS HERE
+    // Example: "http://192.168.1.100" or "http://192.168.4.1"
+    // ==========================================
+    const esp32_IP = "http://192.168.137.109"; 
+
+    // Send command to ESP32
+    function sendCommand(endpoint) {
+        fetch(esp32_IP + endpoint)
+            .then(response => {
+                if(response.ok) {
+                    refreshStatus(); // Refresh the UI after successful command
+                }
+            })
+            .catch(err => console.error("Network Error:", err));
+    }
+
+    // Ask ESP32 for current status
+    function refreshStatus() {
+        fetch(esp32_IP + '/status')
+            .then(response => response.json())
+            .then(data => {
+                // Update UI based on ESP32 real state
+                document.getElementById('ledState').innerText = data.led ? "CURRENTLY ON" : "CURRENTLY OFF";
+                document.getElementById('ledState').style.color = data.led ? "#22c55e" : "#ef4444";
+                
+                document.getElementById('relayState').innerText = data.relay ? "CURRENTLY ON" : "CURRENTLY OFF";
+                document.getElementById('relayState').style.color = data.relay ? "#22c55e" : "#ef4444";
+                
+                document.getElementById('netMode').innerText = data.mode;
+                document.getElementById('netSSID').innerText = data.ssid;
+                document.getElementById('netIP').innerText = data.ip;
+            })
+            .catch(err => {
+                document.getElementById('ledState').innerText = "DISCONNECTED";
+                document.getElementById('relayState').innerText = "DISCONNECTED";
+            });
+    }
+
+    // Fetch the status as soon as the page loads
+    window.onload = refreshStatus;
+    
+    // Auto-refresh the status every 3 seconds to sync with physical buttons
+    setInterval(refreshStatus, 3000);
+</script>
+</body>
+</html>
